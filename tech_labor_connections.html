@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tech Labor Connections</title>
+<meta name="theme-color" content="#f4f2ea">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Permanent+Marker&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d0d0d;
+    --paper:#f4f2ea;
+    --tile:#e7e4d8;
+    --tile-sel:#0d0d0d;
+    --y:#d9c14a;
+    --g:#9aab68;
+    --b:#7a9ec4;
+    --p:#a889bd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--paper);color:var(--ink);}
+  body{
+    font-family:'Courier Prime','Courier New',monospace;
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+    padding:14px 12px 28px;
+    background-image:
+      radial-gradient(circle at 12% 24%, rgba(0,0,0,.05) 0 1px, transparent 1.6px),
+      radial-gradient(circle at 78% 62%, rgba(0,0,0,.04) 0 1px, transparent 1.4px),
+      radial-gradient(circle at 41% 87%, rgba(0,0,0,.05) 0 1.2px, transparent 1.8px);
+    background-size:170px 190px,220px 240px,260px 230px;
+  }
+  .wrap{width:100%;max-width:480px;}
+
+  header{text-align:center;margin-bottom:12px;}
+  h1{
+    font-family:'Permanent Marker',cursive;font-size:clamp(24px,7vw,34px);line-height:1.02;
+    -webkit-text-stroke:1.1px var(--ink);color:var(--paper);text-shadow:2.5px 2.5px 0 var(--ink);
+    transform:rotate(-1.4deg);
+  }
+  .sub{font-family:'Special Elite',monospace;font-size:11px;margin-top:8px;letter-spacing:.5px;}
+  .rule{border-top:2px solid var(--ink);margin:10px 0;}
+
+  .prompt{font-family:'Special Elite',monospace;font-size:12px;text-align:center;margin-bottom:10px;}
+
+  /* solved rows */
+  #solved{display:flex;flex-direction:column;gap:6px;margin-bottom:6px;}
+  .solved{
+    border:2.5px solid var(--ink);box-shadow:2.5px 2.5px 0 rgba(0,0,0,.85);
+    padding:9px 10px;text-align:center;animation:pop .32s ease;
+  }
+  .solved.y{background:var(--y);} .solved.g{background:var(--g);}
+  .solved.b{background:var(--b);} .solved.p{background:var(--p);}
+  .solved .cat{font-family:'Special Elite',monospace;font-size:12px;font-weight:700;letter-spacing:.5px;}
+  .solved .mem{font-family:'Courier Prime',monospace;font-size:11px;margin-top:3px;}
+  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* grid */
+  #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  .tile{
+    background:var(--tile);border:2px solid var(--ink);
+    box-shadow:2px 2px 0 rgba(0,0,0,.85);
+    font-family:'Special Elite',monospace;
+    font-size:clamp(8.5px,2.6vw,12px);line-height:1.1;
+    min-height:64px;display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:4px 2px;cursor:pointer;user-select:none;
+    transition:transform .08s, background .12s, color .12s;
+    word-break:break-word;hyphens:auto;
+  }
+  .tile:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(0,0,0,.85);}
+  .tile.sel{background:var(--tile-sel);color:var(--paper);}
+  .tile.shake{animation:shake .42s;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)} 15%{transform:translateX(-5px)}
+    30%{transform:translateX(5px)} 45%{transform:translateX(-4px)}
+    60%{transform:translateX(4px)} 75%{transform:translateX(-2px)}
+  }
+  .tile.bounce{animation:bounce .3s;}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+  /* mistakes */
+  .mistakes{display:flex;align-items:center;justify-content:center;gap:7px;margin:13px 0 11px;
+    font-family:'Special Elite',monospace;font-size:11px;}
+  .dot{width:13px;height:13px;border:2px solid var(--ink);background:var(--ink);border-radius:50%;}
+  .dot.gone{background:transparent;opacity:.35;}
+
+  /* buttons */
+  .btns{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;}
+  button{
+    font-family:'Special Elite',monospace;font-size:12px;
+    background:var(--paper);color:var(--ink);border:2px solid var(--ink);
+    box-shadow:2px 2px 0 rgba(0,0,0,.85);
+    padding:9px 14px;cursor:pointer;letter-spacing:.5px;
+  }
+  button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(0,0,0,.85);}
+  button:disabled{opacity:.35;cursor:default;box-shadow:2px 2px 0 rgba(0,0,0,.3);}
+  button.primary{background:var(--ink);color:var(--paper);}
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;transform:translateX(-50%);bottom:22px;
+    background:var(--ink);color:var(--paper);
+    font-family:'Special Elite',monospace;font-size:12px;
+    padding:9px 15px;border:2px solid var(--ink);
+    opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:92vw;text-align:center;
+  }
+  #toast.show{opacity:1;}
+
+  /* endgame */
+  #end{display:none;margin-top:14px;border:2.5px solid var(--ink);
+    box-shadow:3px 3px 0 rgba(0,0,0,.85);padding:13px;background:var(--paper);}
+  #end h2{font-family:'Permanent Marker',cursive;font-size:21px;margin-bottom:7px;}
+  #end p{font-family:'Special Elite',monospace;font-size:11.5px;line-height:1.5;}
+  #end p+p{margin-top:7px;}
+  .credit{font-family:'Special Elite',monospace;font-size:10px;text-align:center;
+    margin-top:16px;line-height:1.5;opacity:.85;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>TECH LABOR<br>CONNECTIONS</h1>
+    <div class="sub">find four groups of four</div>
+    <div class="rule"></div>
+    <div class="prompt">everything here is in the zine.</div>
+  </header>
+
+  <div id="solved"></div>
+  <div id="grid"></div>
+
+  <div class="mistakes">
+    <span>mistakes left:</span>
+    <span class="dot" id="d0"></span><span class="dot" id="d1"></span>
+    <span class="dot" id="d2"></span><span class="dot" id="d3"></span>
+  </div>
+
+  <div class="btns">
+    <button id="shuffle">Shuffle</button>
+    <button id="deselect">Deselect</button>
+    <button id="submit" class="primary" disabled>Submit</button>
+  </div>
+
+  <div id="end"></div>
+
+  <div class="credit">
+    from the zine <b>“Tech Oligarchy BullSh*t</b><br>
+    <b>and what Tech Labor is doing about it”</b>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const GROUPS = [
+  {
+    key:'y', level:0,
+    cat:'PUSHED OUT AFTER SPEAKING UP',
+    members:['GEBRU','WHITTAKER','STAPLETON','ZELDA']
+  },
+  {
+    key:'g', level:1,
+    cat:'WORKER ORGANIZATIONS',
+    members:['AWU','CODE-CWA','WASHTECH','NOTA']
+  },
+  {
+    key:'b', level:2,
+    cat:'TACTICS WORKERS USED',
+    members:['PETITION','OPEN LETTER','WALKOUT','SIT-IN']
+  },
+  {
+    key:'p', level:3,
+    cat:'LABOR FIGHTS BEFORE 2018',
+    members:['FLINT','PULLMAN','PATCO','VERSATRONEX']
+  }
+];
+
+const MAX_MISTAKES = 4;
+let mistakes = 0;
+let selected = [];
+let remaining = [];
+let solvedOrder = [];
+let gameOver = false;
+let guessHistory = [];
+
+const gridEl = document.getElementById('grid');
+const solvedEl = document.getElementById('solved');
+const submitBtn = document.getElementById('submit');
+const deselectBtn = document.getElementById('deselect');
+const shuffleBtn = document.getElementById('shuffle');
+const endEl = document.getElementById('end');
+const toastEl = document.getElementById('toast');
+
+function groupOf(word){
+  return GROUPS.find(g => g.members.includes(word));
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function init(){
+  remaining = shuffle(GROUPS.flatMap(g => g.members));
+  render();
+}
+
+function render(){
+  gridEl.innerHTML = '';
+  remaining.forEach(word => {
+    const t = document.createElement('div');
+    t.className = 'tile' + (selected.includes(word) ? ' sel' : '');
+    t.textContent = word;
+    t.dataset.word = word;
+    t.addEventListener('click', () => toggle(word));
+    gridEl.appendChild(t);
+  });
+  submitBtn.disabled = selected.length !== 4 || gameOver;
+  deselectBtn.disabled = selected.length === 0 || gameOver;
+}
+
+function toggle(word){
+  if(gameOver) return;
+  const i = selected.indexOf(word);
+  if(i > -1){ selected.splice(i,1); }
+  else if(selected.length < 4){ selected.push(word); }
+  render();
+}
+
+function toast(msg, ms){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(()=>toastEl.classList.remove('show'), ms || 1700);
+}
+
+function tilesFor(words){
+  return words.map(w => gridEl.querySelector(`.tile[data-word="${CSS.escape(w)}"]`)).filter(Boolean);
+}
+
+function updateDots(){
+  for(let i=0;i<MAX_MISTAKES;i++){
+    document.getElementById('d'+i).classList.toggle('gone', i < mistakes);
+  }
+}
+
+function recordGuess(){
+  guessHistory.push(selected.map(w => groupOf(w).key));
+}
+
+submitBtn.addEventListener('click', () => {
+  if(selected.length !== 4 || gameOver) return;
+
+  recordGuess();
+
+  const groups = selected.map(w => groupOf(w));
+  const first = groups[0];
+  const correct = groups.every(g => g === first);
+
+  const tiles = tilesFor(selected);
+
+  if(correct){
+    tiles.forEach((t,i) => setTimeout(()=>t.classList.add('bounce'), i*80));
+    setTimeout(() => {
+      solvedOrder.push(first);
+      remaining = remaining.filter(w => !first.members.includes(w));
+      selected = [];
+      renderSolved();
+      render();
+      if(solvedOrder.length === GROUPS.length) finish(true);
+    }, 420);
+  } else {
+    // count how many share a group -> "one away"
+    const counts = {};
+    groups.forEach(g => counts[g.key] = (counts[g.key]||0)+1);
+    const best = Math.max(...Object.values(counts));
+
+    tiles.forEach(t => t.classList.add('shake'));
+    setTimeout(()=>tiles.forEach(t=>t.classList.remove('shake')), 460);
+
+    mistakes++;
+    updateDots();
+
+    if(best === 3) toast('one away…');
+    else if(mistakes >= MAX_MISTAKES) { /* handled below */ }
+
+    if(mistakes >= MAX_MISTAKES){
+      setTimeout(()=>finish(false), 500);
+    }
+  }
+});
+
+deselectBtn.addEventListener('click', () => { selected = []; render(); });
+shuffleBtn.addEventListener('click', () => { remaining = shuffle(remaining); render(); });
+
+function renderSolved(){
+  solvedEl.innerHTML = '';
+  solvedOrder.forEach(g => {
+    const d = document.createElement('div');
+    d.className = 'solved ' + g.key;
+    d.innerHTML = `<div class="cat">${g.cat}</div><div class="mem">${g.members.join(' · ')}</div>`;
+    solvedEl.appendChild(d);
+  });
+}
+
+function finish(won){
+  gameOver = true;
+  // reveal any unsolved groups
+  const unsolved = GROUPS.filter(g => !solvedOrder.includes(g));
+  unsolved.forEach(g => solvedOrder.push(g));
+  remaining = [];
+  renderSolved();
+  render();
+  gridEl.style.display = 'none';
+
+  const notes = {
+    y:'Gebru was fired. Whittaker and Stapleton were pushed out after organizing the walkout. Zelda was fired after the Nimbus sit-in. Nobody lost their job for being bad at the work.',
+    g:'AWU and CODE-CWA are unions. WASHTECH organized Microsoft contractors in the 1990s. NOTA is a worker campaign, not a union — but it is workers organizing, which was the point.',
+    b:'Petition (Maven, 2018), walkout (Nov 2018), open letter (Gebru, 2020), sit-in (Nimbus, 2024). Each one was chosen because the last one hit its limit.',
+    p:'Pullman 1894. Flint 1936–37. PATCO 1981. Versatronex 1992–93 — the first Silicon Valley plant where a strike won union recognition. Tech labor did not start in 2018.'
+  };
+
+  endEl.style.display = 'block';
+  endEl.innerHTML =
+    (won
+      ? `<h2>All four.</h2><p>You read the zine. ${mistakes === 0 ? 'Perfect run.' : 'Mistakes: ' + mistakes + '.'}</p>`
+      : `<h2>Out of guesses.</h2><p>Answers revealed above.</p>`) +
+    Object.keys(notes).map(k => {
+      const g = GROUPS.find(x => x.key === k);
+      return `<p><b>${g.cat}:</b> ${notes[k]}</p>`;
+    }).join('') +
+    `<p style="border-top:2px solid var(--ink);padding-top:8px;">
+      The trap: FLINT was a <i>sit-down</i> strike and PATCO was a walkout — both are tactics too.
+      Direct action didn't get invented in 2024. It got inherited.
+    </p>` +
+    `<div style="margin-top:11px;display:flex;gap:7px;flex-wrap:wrap;">
+      <button onclick="location.reload()">Play again</button>
+    </div>`;
+
+  endEl.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+updateDots();
+init();
+</script>
+</body>
+</html>
